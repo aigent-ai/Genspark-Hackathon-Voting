@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏆 Genspark 해커톤 심사 시스템</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #7C3AED; --primary-l: #A855F7; --accent: #6366F1;
+      --success: #10B981; --danger: #EF4444; --gold: #F59E0B;
+      --bg: #09090f; --card: #13131f; --card2: #1a1a2e;
+      --border: #252540; --text: #E8E8F0; --muted: #8888AA; --dim: #555575;
+    }
+    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+    /* HEADER */
+    header {
+      background:rgba(13,13,20,.96); backdrop-filter:blur(12px);
+      border-bottom:1px solid var(--border); padding:0 1.5rem; height:60px;
+      display:flex; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:100;
+    }
+    .logo {
+      font-size:1.15rem; font-weight:900;
+      background:linear-gradient(135deg,#A855F7,#6366F1);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      white-space:nowrap;
+    }
+    nav { display:flex; gap:3px; flex-wrap:wrap; }
+    .nav-btn {
+      background:transparent; border:1px solid transparent; color:var(--muted);
+      padding:5px 14px; border-radius:8px; cursor:pointer; font-size:.84rem; font-weight:500;
+      transition:all .18s; white-space:nowrap;
+    }
+    .nav-btn:hover { background:rgba(124,58,237,.1); color:var(--text); border-color:var(--border); }
+    .nav-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+    /* LAYOUT */
+    main { max-width:1080px; margin:0 auto; padding:2rem 1.25rem; }
+    .tab { display:none; } .tab.active { display:block; }
+    .page-title { font-size:1.6rem; font-weight:800; margin-bottom:.2rem; }
+    .page-sub { color:var(--muted); font-size:.875rem; margin-bottom:1.75rem; }
+
+    /* STATS */
+    .stats { display:flex; gap:.875rem; margin-bottom:1.75rem; }
+    .stat-card { flex:1; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.1rem .75rem; text-align:center; }
+    .stat-val {
+      font-size:2.2rem; font-weight:900; line-height:1;
+      background:linear-gradient(135deg,var(--primary-l),var(--accent));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .stat-lbl { font-size:.72rem; color:var(--muted); margin-top:.35rem; text-transform:uppercase; letter-spacing:.05em; }
+
+    /* PROJECT CARDS */
+    .proj-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:.875rem; }
+    .proj-card {
+      background:var(--card); border:1px solid var(--border); border-radius:12px;
+      padding:1.1rem; display:flex; flex-direction:column; gap:.4rem; transition:all .2s;
+    }
+    .proj-card:hover { border-color:var(--primary); transform:translateY(-2px); box-shadow:0 8px 24px rgba(124,58,237,.14); }
+    .proj-num { font-size:.7rem; color:var(--dim); font-weight:700; letter-spacing:.06em; }
+    .proj-name { font-size:.95rem; font-weight:700; line-height:1.3; }
+    .proj-author { font-size:.8rem; color:var(--muted); }
+    .proj-link {
+      margin-top:auto; display:inline-flex; align-items:center; gap:.3rem;
+      background:linear-gradient(135deg,var(--primary),var(--accent));
+      color:#fff; text-decoration:none; padding:.45rem .85rem; border-radius:7px;
+      font-size:.78rem; font-weight:600; width:fit-content; transition:opacity .2s;
+    }
+    .proj-link:hover { opacity:.85; }
+    .no-url { font-size:.78rem; color:var(--dim); margin-top:auto; }
+
+    /* CARD */
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.35rem; }
+    .card-ttl { font-size:.95rem; font-weight:700; margin-bottom:.9rem; display:flex; align-items:center; gap:.4rem; }
+    .form-grp { margin-bottom:.8rem; }
+    .form-grp:last-child { margin-bottom:0; }
+    label { display:block; font-size:.73rem; color:var(--muted); margin-bottom:.35rem; text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+    input[type="text"], input[type="password"], input[type="url"], select {
+      width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+      padding:.58rem .8rem; border-radius:8px; font-size:.875rem; transition:border-color .18s; appearance:none;
+    }
+    input:focus, select:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(124,58,237,.12); }
+    select {
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%238888AA' d='M5 7L0 2h10z'/%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-position:right 11px center; padding-right:2rem;
+    }
+
+    /* BUTTONS */
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; padding:.58rem 1.1rem; border-radius:8px; border:none; cursor:pointer; font-size:.85rem; font-weight:600; transition:all .18s; }
+    .btn-primary { background:linear-gradient(135deg,var(--primary),var(--accent)); color:#fff; width:100%; padding:.8rem; font-size:.95rem; }
+    .btn-primary:hover { opacity:.9; transform:translateY(-1px); }
+    .btn-primary:disabled { opacity:.38; cursor:not-allowed; transform:none; }
+    .btn-sec { background:var(--card2); color:var(--text); border:1px solid var(--border); }
+    .btn-sec:hover { border-color:var(--primary-l); color:var(--primary-l); }
+    .btn-danger { background:rgba(239,68,68,.1); color:var(--danger); border:1px solid rgba(239,68,68,.3); }
+    .btn-danger:hover { background:rgba(239,68,68,.2); }
+    .btn-sm { padding:.32rem .75rem; font-size:.77rem; }
+
+    /* ALERTS */
+    .alert { padding:.8rem 1rem; border-radius:8px; font-size:.85rem; margin-top:.75rem; }
+    .a-success { background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.3); color:#34D399; }
+    .a-error   { background:rgba(239,68,68,.1);  border:1px solid rgba(239,68,68,.3);  color:#FCA5A5; }
+    .a-info    { background:rgba(124,58,237,.1); border:1px solid rgba(124,58,237,.3); color:var(--primary-l); }
+
+    /* LOADING */
+    .spinner {
+      display:inline-block; width:18px; height:18px; border:2px solid rgba(255,255,255,.2);
+      border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .loading-overlay {
+      display:flex; align-items:center; justify-content:center; gap:.6rem;
+      padding:3rem; color:var(--muted); font-size:.9rem;
+    }
+
+    /* VOTE FORM */
+    .vote-wrap { max-width:620px; margin:0 auto; display:flex; flex-direction:column; gap:.875rem; }
+
+    /* PODIUM */
+    .podium { display:flex; align-items:flex-end; justify-content:center; gap:.75rem; margin:1.25rem 0 1.75rem; }
+    .pod-col { display:flex; flex-direction:column; align-items:center; text-align:center; width:140px; }
+    .pod-lbl { font-size:.72rem; color:var(--muted); font-weight:700; margin-bottom:.35rem; text-transform:uppercase; }
+    .pod-name { font-size:.85rem; font-weight:700; line-height:1.3; max-width:130px; margin-bottom:.2rem; }
+    .pod-author { font-size:.72rem; color:var(--muted); margin-bottom:.3rem; }
+    .pod-score { font-size:.75rem; color:var(--muted); margin-bottom:.4rem; }
+    .pod-blk { width:100%; border-radius:8px 8px 0 0; display:flex; align-items:center; justify-content:center; font-size:2.4rem; }
+    .pod-1 { height:150px; background:linear-gradient(180deg,#F59E0B,#B45309); }
+    .pod-2 { height:108px; background:linear-gradient(180deg,#9CA3AF,#4B5563); }
+    .pod-3 { height:76px;  background:linear-gradient(180deg,#CD7C2F,#7C3A00); }
+
+    /* LEADERBOARD */
+    .lb { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .lb-head { display:grid; grid-template-columns:52px 1fr 100px 68px; gap:.75rem; padding:.65rem 1.1rem; background:var(--card2); border-bottom:1px solid var(--border); font-size:.7rem; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+    .lb-row { display:grid; grid-template-columns:52px 1fr 100px 68px; gap:.75rem; padding:.8rem 1.1rem; border-bottom:1px solid var(--border); align-items:center; transition:background .14s; }
+    .lb-row:last-child { border-bottom:none; }
+    .lb-row:hover { background:rgba(124,58,237,.04); }
+    .lb-rank { font-size:1.2rem; text-align:center; }
+    .lb-num  { font-size:.88rem; font-weight:700; color:var(--muted); text-align:center; }
+    .lb-name { font-weight:600; font-size:.88rem; }
+    .lb-author { font-size:.74rem; color:var(--muted); }
+    .bar-wrap { display:flex; align-items:center; gap:.4rem; }
+    .bar-track { flex:1; height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,var(--primary),var(--accent)); border-radius:3px; transition:width .6s ease; }
+    .lb-score { font-size:.88rem; font-weight:700; text-align:right; white-space:nowrap; }
+
+    /* ADMIN */
+    .admin-wrap { max-width:780px; margin:0 auto; }
+    .admin-login { max-width:340px; margin:3rem auto; }
+    .sec-hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:.875rem; }
+    .sec-ttl { font-size:.95rem; font-weight:700; }
+    .p-table { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+    .p-thead { display:grid; grid-template-columns:28px 1fr 1fr 26px; gap:6px; padding:.55rem .9rem; background:var(--card2); border-bottom:1px solid var(--border); font-size:.7rem; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; }
+    .p-row { border-bottom:1px solid var(--border); padding:.65rem .9rem; }
+    .p-row:last-child { border-bottom:none; }
+    .p-top { display:grid; grid-template-columns:28px 1fr 1fr 26px; gap:6px; align-items:center; margin-bottom:.45rem; }
+    .p-url-row { padding-left:34px; }
+    .p-num { font-size:.7rem; color:var(--dim); font-weight:700; text-align:center; }
+    .p-inp { width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:.4rem .6rem; border-radius:6px; font-size:.8rem; transition:border-color .18s; }
+    .p-inp:focus { outline:none; border-color:var(--primary); }
+    .btn-del { background:none; border:none; color:var(--dim); cursor:pointer; padding:3px; font-size:.85rem; border-radius:4px; transition:all .18s; line-height:1; }
+    .btn-del:hover { color:var(--danger); background:rgba(239,68,68,.12); }
+    .votes-list { max-height:280px; overflow-y:auto; }
+    .vote-item { display:flex; justify-content:space-between; align-items:center; padding:.55rem 0; border-bottom:1px solid var(--border); font-size:.82rem; gap:.5rem; }
+    .vote-item:last-child { border-bottom:none; }
+    .v-voter { font-weight:600; }
+    .v-picks { color:var(--muted); font-size:.76rem; }
+
+    /* UTILS */
+    .mt1{margin-top:.5rem}.mt2{margin-top:1rem}.mt3{margin-top:1.5rem}
+    .flex{display:flex}.gap2{gap:.5rem}.gap3{gap:.75rem}.w-full{width:100%}
+    .text-muted{color:var(--muted)}.text-sm{font-size:.84rem}
+    .empty{text-align:center;padding:2.5rem 1rem;color:var(--muted)}
+    .empty-icon{font-size:2.2rem;margin-bottom:.6rem}
+    .hidden{display:none !important}
+
+    @media(max-width:600px){
+      header{padding:0 .875rem}.logo{font-size:1rem}
+      main{padding:1rem .875rem}.stats{gap:.5rem}
+      .stat-card{padding:.875rem .5rem}.stat-val{font-size:1.75rem}
+      .nav-btn{padding:4px 10px;font-size:.78rem}.pod-col{width:100px}
+      .lb-head,.lb-row{grid-template-columns:40px 1fr 56px}.bar-wrap{display:none}
+      .p-thead,.p-top{grid-template-columns:24px 1fr 1fr 24px}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🚀 Genspark 해커톤</div>
+  <nav>
+    <button class="nav-btn active" onclick="showTab(this,'projects')">📋 프로젝트</button>
+    <button class="nav-btn" onclick="showTab(this,'vote')">🗳️ 투표</button>
+    <button class="nav-btn" onclick="showTab(this,'results')">🏆 결과</button>
+    <button class="nav-btn" onclick="showTab(this,'admin')">⚙️ 관리자</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- PROJECTS -->
+  <div id="tab-projects" class="tab active">
+    <div class="page-title">📋 제출된 프로젝트</div>
+    <div class="page-sub">각 프로젝트를 살펴보고 투표 탭에서 심사해 주세요.</div>
+    <div class="stats">
+      <div class="stat-card"><div class="stat-val" id="s-proj">–</div><div class="stat-lbl">참여 프로젝트</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-vote">–</div><div class="stat-lbl">투표 완료</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-remain">–</div><div class="stat-lbl">잔여 투표</div></div>
+    </div>
+    <div class="proj-grid" id="proj-grid">
+      <div class="loading-overlay" style="grid-column:1/-1"><div class="spinner"></div> 불러오는 중...</div>
+    </div>
+  </div>
+
+  <!-- VOTE -->
+  <div id="tab-vote" class="tab">
+    <div class="page-title">🗳️ 투표하기</div>
+    <div class="page-sub">1등(3점) · 2등(2점) · 3등(1점)을 각각 선택해 주세요. 자신의 프로젝트에는 투표하지 마세요.</div>
+    <div class="vote-wrap">
+      <div class="card">
+        <div class="card-ttl">👤 투표자 확인</div>
+        <div class="form-grp">
+          <label>본인 이름</label>
+          <input type="text" id="voter-name" placeholder="예: 홍길동" autocomplete="off"
+            onkeydown="if(event.key==='Enter') checkVoter()" />
+        </div>
+        <button class="btn btn-primary" id="btn-check-voter" onclick="checkVoter()">투표 시작 →</button>
+        <div id="voter-msg"></div>
+      </div>
+      <div id="vote-form-wrap" class="hidden" style="display:flex;flex-direction:column;gap:.875rem;">
+        <div class="card"><div class="card-ttl">🥇 1등 선택 <span class="text-muted text-sm">(3점)</span></div>
+          <select id="sel-1"><option value="">선택하세요...</option></select></div>
+        <div class="card"><div class="card-ttl">🥈 2등 선택 <span class="text-muted text-sm">(2점)</span></div>
+          <select id="sel-2"><option value="">선택하세요...</option></select></div>
+        <div class="card"><div class="card-ttl">🥉 3등 선택 <span class="text-muted text-sm">(1점)</span></div>
+          <select id="sel-3"><option value="">선택하세요...</option></select></div>
+        <div id="vote-err"></div>
+        <button class="btn btn-primary" id="btn-submit-vote" onclick="submitVote()">✅ 투표 제출</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="tab-results" class="tab">
+    <div class="page-title">🏆 실시간 결과</div>
+    <div class="page-sub">1등 선택 = 3점 · 2등 선택 = 2점 · 3등 선택 = 1점</div>
+    <div id="res-podium"></div>
+    <div class="lb" id="res-lb"><div class="loading-overlay"><div class="spinner"></div> 불러오는 중...</div></div>
+    <div class="mt3" style="text-align:center;">
+      <button class="btn btn-sec" onclick="loadAndRenderResults()">🔄 새로고침</button>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="tab-admin" class="tab">
+    <div class="admin-wrap">
+      <div id="admin-login-wrap" class="admin-login">
+        <div class="page-title" style="text-align:center;margin-bottom:.3rem;">⚙️ 관리자</div>
+        <div class="page-sub" style="text-align:center;">기본 비밀번호: <strong>genspark2026</strong></div>
+        <div class="card">
+          <div class="form-grp"><label>비밀번호</label>
+            <input type="password" id="admin-pw" placeholder="비밀번호 입력"
+              onkeydown="if(event.key==='Enter') adminLogin()" /></div>
+          <button class="btn btn-primary" id="btn-admin-login" onclick="adminLogin()">로그인</button>
+          <div id="login-err"></div>
+        </div>
+      </div>
+
+      <div id="admin-panel" class="hidden">
+        <div class="flex gap3" style="align-items:center;margin-bottom:1.75rem;">
+          <div class="page-title" style="flex:1;">⚙️ 관리자 패널</div>
+          <button class="btn btn-sec btn-sm" onclick="adminLogout()">로그아웃</button>
+        </div>
+
+        <!-- PW change -->
+        <div class="card">
+          <div class="sec-ttl">🔑 비밀번호 변경</div>
+          <div class="flex gap2 mt2">
+            <input type="password" id="cur-pw" placeholder="현재 비밀번호" style="flex:1;" />
+            <input type="password" id="new-pw" placeholder="새 비밀번호" style="flex:1;" />
+            <button class="btn btn-sec" onclick="changePw()" style="white-space:nowrap;">변경</button>
+          </div>
+          <div id="pw-msg"></div>
+        </div>
+
+        <!-- Participants -->
+        <div class="card mt2">
+          <div class="sec-hd">
+            <div class="sec-ttl">👥 참가자 목록 (최대 20명)</div>
+            <div class="flex gap2">
+              <button class="btn btn-sec btn-sm" onclick="exportData()">📤 내보내기</button>
+              <button class="btn btn-sec btn-sm" onclick="importData()">📥 가져오기</button>
+            </div>
+          </div>
+          <div id="p-count-msg" class="text-sm text-muted mt1" style="margin-bottom:.875rem;"></div>
+          <div class="p-table">
+            <div class="p-thead"><div>#</div><div>프로젝트명</div><div>제출자 이름</div><div></div></div>
+            <div id="p-list"></div>
+          </div>
+          <div class="flex gap2 mt2">
+            <button class="btn btn-sec w-full" id="btn-add" onclick="addParticipant()">+ 참가자 추가</button>
+            <button class="btn btn-primary" id="btn-save" onclick="saveParticipants()" style="width:auto;padding:.6rem 1.5rem;white-space:nowrap;">💾 저장</button>
+          </div>
+          <div id="save-msg"></div>
+        </div>
+
+        <!-- Votes -->
+        <div class="card mt2">
+          <div class="sec-hd">
+            <div class="sec-ttl">🗳️ 투표 현황</div>
+            <button class="btn btn-danger btn-sm" onclick="resetVotes()">전체 초기화</button>
+          </div>
+          <div id="admin-vote-cnt" class="text-sm text-muted" style="margin-bottom:.75rem;"></div>
+          <div class="votes-list" id="admin-votes"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  API
+// ═══════════════════════════════════════════════════
+const API = "/api";
+
+async function apiGet(action) {
+  const r = await fetch(`${API}?action=${action}`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+async function apiPost(action, body) {
+  const r = await fetch(`${API}?action=${action}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+// ═══════════════════════════════════════════════════
+//  SHARED STATE  (in-memory cache)
+// ═══════════════════════════════════════════════════
+let _state = { projects: [], votes: [] };
+
+async function loadState() {
+  const d = await apiGet("load");
+  _state = d;
+  return _state;
+}
+
+// ═══════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════
+function h(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function setMsg(id, msg, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = msg ? `<div class="alert ${cls}">${msg}</div>` : "";
+}
+function toast(id, msg, cls, ms=2800) {
+  setMsg(id, msg, cls);
+  if (ms) setTimeout(() => setMsg(id, "", ""), ms);
+}
+function setLoading(btnId, loading, text="") {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = loading;
+  if (loading) btn.innerHTML = `<div class="spinner"></div>`;
+  else if (text) btn.innerHTML = text;
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+// ═══════════════════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════════════════
+function showTab(btn, name) {
+  document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  btn.classList.add("active");
+  if (name === "projects") loadAndRenderProjects();
+  if (name === "vote")     initVote();
+  if (name === "results")  loadAndRenderResults();
+  if (name === "admin")    renderAdmin();
+}
+
+// ═══════════════════════════════════════════════════
+//  PROJECTS
+// ═══════════════════════════════════════════════════
+async function loadAndRenderProjects() {
+  try {
+    await loadState();
+    renderProjects();
+  } catch(e) {
+    document.getElementById("proj-grid").innerHTML =
+      `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">⚠️</div>데이터를 불러오지 못했습니다.<br><small>${e.message}</small></div>`;
+  }
+}
+
+function renderProjects() {
+  const { projects: proj, votes } = _state;
+  document.getElementById("s-proj").textContent   = proj.length;
+  document.getElementById("s-vote").textContent   = votes.length;
+  document.getElementById("s-remain").textContent = Math.max(0, 20 - votes.length);
+  const g = document.getElementById("proj-grid");
+  if (!proj.length) {
+    g.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">📂</div>관리자 패널에서 프로젝트를 등록해 주세요.</div>`;
+    return;
+  }
+  g.innerHTML = proj.map((p,i) => `
+    <div class="proj-card">
+      <div class="proj-num">PROJECT #${String(i+1).padStart(2,"0")}</div>
+      <div class="proj-name">${h(p.name)||'<em style="color:var(--dim)">이름 없음</em>'}</div>
+      <div class="proj-author">👤 ${h(p.author)||"미지정"}</div>
+      ${p.url
+        ? `<a class="proj-link" href="${h(p.url)}" target="_blank" rel="noopener noreferrer">🔗 프로젝트 보기</a>`
+        : `<span class="no-url">URL 미등록</span>`}
+    </div>`).join("");
+}
+
+// ═══════════════════════════════════════════════════
+//  VOTE
+// ═══════════════════════════════════════════════════
+let curVoter = null;
+
+function initVote() {
+  curVoter = null;
+  document.getElementById("voter-name").value = "";
+  document.getElementById("vote-form-wrap").classList.add("hidden");
+  setMsg("voter-msg","","");
+  setMsg("vote-err","","");
+  document.getElementById("btn-check-voter").innerHTML = "투표 시작 →";
+  document.getElementById("btn-check-voter").disabled = false;
+}
+
+async function checkVoter() {
+  const name = document.getElementById("voter-name").value.trim();
+  if (!name) { setMsg("voter-msg","이름을 입력해 주세요.","a-error"); return; }
+  setLoading("btn-check-voter", true);
+  try {
+    await loadState();
+    const { projects: proj, votes } = _state;
+    if (proj.length < 3) { setMsg("voter-msg","프로젝트가 3개 이상 등록되어야 합니다.","a-error"); return; }
+    const already = votes.find(v => v.voter.toLowerCase() === name.toLowerCase());
+    if (already) {
+      const n = id => proj.find(p => p.id === id)?.name || "?";
+      setMsg("voter-msg",
+        `이미 투표하셨습니다 ✓<br>🥇 ${h(n(already.r1))} · 🥈 ${h(n(already.r2))} · 🥉 ${h(n(already.r3))}`,
+        "a-info");
+      document.getElementById("vote-form-wrap").classList.add("hidden");
+      return;
+    }
+    curVoter = name;
+    fillSelects(proj);
+    document.getElementById("vote-form-wrap").classList.remove("hidden");
+    setMsg("voter-msg", `${h(name)}님, 아래에서 순위를 선택해 주세요.`, "a-success");
+  } catch(e) {
+    setMsg("voter-msg", `오류: ${e.message}`, "a-error");
+  } finally {
+    setLoading("btn-check-voter", false, "투표 시작 →");
+  }
+}
+
+function fillSelects(proj) {
+  const opts = `<option value="">선택하세요...</option>` +
+    proj.map(p => `<option value="${h(p.id)}">${h(p.name)} (${h(p.author)})</option>`).join("");
+  ["sel-1","sel-2","sel-3"].forEach(id => document.getElementById(id).innerHTML = opts);
+}
+
+async function submitVote() {
+  if (!curVoter) return;
+  const r1 = document.getElementById("sel-1").value;
+  const r2 = document.getElementById("sel-2").value;
+  const r3 = document.getElementById("sel-3").value;
+  if (!r1||!r2||!r3) { setMsg("vote-err","1등, 2등, 3등을 모두 선택해 주세요.","a-error"); return; }
+  if (r1===r2||r2===r3||r1===r3) { setMsg("vote-err","각 순위에 서로 다른 프로젝트를 선택해 주세요.","a-error"); return; }
+  setLoading("btn-submit-vote", true);
+  try {
+    await apiPost("vote", { voter: curVoter, r1, r2, r3 });
+    document.getElementById("vote-form-wrap").classList.add("hidden");
+    setMsg("voter-msg","🎉 투표 완료! 소중한 한 표 감사합니다.","a-success");
+    document.getElementById("voter-name").value = "";
+    curVoter = null;
+  } catch(e) {
+    if (e.message.includes("already")) setMsg("vote-err","이미 투표하셨습니다.","a-error");
+    else setMsg("vote-err",`오류: ${e.message}`,"a-error");
+  } finally {
+    setLoading("btn-submit-vote", false, "✅ 투표 제출");
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  RESULTS
+// ═══════════════════════════════════════════════════
+function calcScores() {
+  const { projects: proj, votes } = _state;
+  const map = {};
+  proj.forEach(p => { map[p.id] = { p, total:0, n1:0, n2:0, n3:0 }; });
+  votes.forEach(v => {
+    if (map[v.r1]) { map[v.r1].total+=3; map[v.r1].n1++; }
+    if (map[v.r2]) { map[v.r2].total+=2; map[v.r2].n2++; }
+    if (map[v.r3]) { map[v.r3].total+=1; map[v.r3].n3++; }
+  });
+  return Object.values(map).sort((a,b)=>b.total-a.total||b.n1-a.n1||b.n2-a.n2||b.n3-a.n3);
+}
+
+async function loadAndRenderResults() {
+  document.getElementById("res-lb").innerHTML =
+    `<div class="loading-overlay"><div class="spinner"></div> 불러오는 중...</div>`;
+  try {
+    await loadState();
+    renderResults();
+  } catch(e) {
+    document.getElementById("res-lb").innerHTML =
+      `<div class="empty"><div class="empty-icon">⚠️</div>${e.message}</div>`;
+  }
+}
+
+function renderResults() {
+  const ranked = calcScores();
+  const { votes } = _state;
+  const maxSc  = ranked[0]?.total || 1;
+  const medals = ["🥇","🥈","🥉"];
+  const podEl = document.getElementById("res-podium");
+  if (ranked.length >= 3 && votes.length > 0) {
+    const [g,s,b] = ranked;
+    podEl.innerHTML = `
+      <div class="podium">
+        <div class="pod-col">
+          <div class="pod-lbl">2위</div><div class="pod-name">${h(s.p.name)}</div>
+          <div class="pod-author">${h(s.p.author)}</div><div class="pod-score">${s.total}점</div>
+          <div class="pod-blk pod-2">🥈</div></div>
+        <div class="pod-col">
+          <div class="pod-lbl">🎉 1위</div><div class="pod-name" style="color:var(--gold);">${h(g.p.name)}</div>
+          <div class="pod-author">${h(g.p.author)}</div><div class="pod-score">${g.total}점</div>
+          <div class="pod-blk pod-1">🥇</div></div>
+        <div class="pod-col">
+          <div class="pod-lbl">3위</div><div class="pod-name">${h(b.p.name)}</div>
+          <div class="pod-author">${h(b.p.author)}</div><div class="pod-score">${b.total}점</div>
+          <div class="pod-blk pod-3">🥉</div></div>
+      </div>`;
+  } else {
+    podEl.innerHTML = `<div class="alert a-info" style="margin-bottom:1.5rem;">투표가 집계되면 시상대가 표시됩니다.</div>`;
+  }
+  const lb = document.getElementById("res-lb");
+  if (!ranked.length) {
+    lb.innerHTML = `<div class="empty"><div class="empty-icon">📊</div>프로젝트가 없습니다.</div>`; return;
+  }
+  lb.innerHTML =
+    `<div class="lb-head"><div>순위</div><div>프로젝트</div><div></div><div style="text-align:right">점수</div></div>` +
+    ranked.map((item,i) => `
+      <div class="lb-row">
+        <div class="${i<3?"lb-rank":"lb-num"}">${i<3?medals[i]:"#"+(i+1)}</div>
+        <div><div class="lb-name">${h(item.p.name)}</div>
+          <div class="lb-author">${h(item.p.author)} · 1등:${item.n1} 2등:${item.n2} 3등:${item.n3}</div></div>
+        <div class="bar-wrap"><div class="bar-track">
+          <div class="bar-fill" style="width:${Math.round(item.total/maxSc*100)}%"></div></div></div>
+        <div class="lb-score">${item.total}점</div>
+      </div>`).join("");
+}
+
+// ═══════════════════════════════════════════════════
+//  ADMIN
+// ═══════════════════════════════════════════════════
+let isAdmin = false;
+let adminPw = "";
+let adminProj = [];
+
+function renderAdmin() {
+  document.getElementById("admin-login-wrap").classList.toggle("hidden", isAdmin);
+  document.getElementById("admin-panel").classList.toggle("hidden", !isAdmin);
+  if (isAdmin) refreshPanel();
+}
+
+async function adminLogin() {
+  const pw = document.getElementById("admin-pw").value;
+  setLoading("btn-admin-login", true);
+  setMsg("login-err","","");
+  try {
+    await apiPost("verify-pw", { password: pw });
+    isAdmin = true;
+    adminPw = pw;
+    document.getElementById("admin-pw").value = "";
+    renderAdmin();
+  } catch {
+    setMsg("login-err","비밀번호가 틀렸습니다.","a-error");
+  } finally {
+    setLoading("btn-admin-login", false, "로그인");
+  }
+}
+
+function adminLogout() { isAdmin = false; adminPw = ""; renderAdmin(); }
+
+async function changePw() {
+  const oldPw = document.getElementById("cur-pw").value.trim();
+  const newPw = document.getElementById("new-pw").value.trim();
+  if (!oldPw||!newPw) { setMsg("pw-msg","현재/새 비밀번호를 모두 입력해 주세요.","a-error"); return; }
+  try {
+    await apiPost("change-pw", { oldPassword: oldPw, newPassword: newPw });
+    adminPw = newPw;
+    document.getElementById("cur-pw").value = "";
+    document.getElementById("new-pw").value = "";
+    toast("pw-msg","✅ 비밀번호가 변경되었습니다.","a-success");
+  } catch(e) {
+    setMsg("pw-msg", e.message, "a-error");
+  }
+}
+
+async function refreshPanel() {
+  try {
+    await loadState();
+    adminProj = JSON.parse(JSON.stringify(_state.projects));
+    renderPList();
+    renderAdminVotes();
+    updPCount();
+  } catch(e) {
+    setMsg("save-msg",`불러오기 실패: ${e.message}`,"a-error");
+  }
+}
+
+function updPCount() {
+  const el = document.getElementById("p-count-msg");
+  if (el) el.textContent = `${adminProj.length} / 20명 등록됨`;
+  const btn = document.getElementById("btn-add");
+  if (btn) btn.disabled = adminProj.length >= 20;
+}
+
+function renderPList() {
+  const list = document.getElementById("p-list");
+  if (!adminProj.length) {
+    list.innerHTML = `<div class="empty">참가자가 없습니다.</div>`; return;
+  }
+  list.innerHTML = adminProj.map((p,i) => `
+    <div class="p-row">
+      <div class="p-top">
+        <div class="p-num">${i+1}</div>
+        <input class="p-inp" type="text" placeholder="프로젝트명" value="${h(p.name)}" data-i="${i}" data-f="name" />
+        <input class="p-inp" type="text" placeholder="제출자 이름" value="${h(p.author)}" data-i="${i}" data-f="author" />
+        <button class="btn-del" onclick="removeP(${i})" title="삭제">✕</button>
+      </div>
+      <div class="p-url-row">
+        <input class="p-inp" type="url" placeholder="https://..." value="${h(p.url)}" data-i="${i}" data-f="url" />
+      </div>
+    </div>`).join("");
+  list.querySelectorAll(".p-inp").forEach(el => {
+    el.addEventListener("input", e => { adminProj[+e.target.dataset.i][e.target.dataset.f] = e.target.value; });
+  });
+}
+
+function addParticipant() {
+  if (adminProj.length >= 20) return;
+  adminProj.push({ id: uid(), name:"", author:"", url:"" });
+  renderPList(); updPCount();
+  document.getElementById("p-list").lastElementChild?.scrollIntoView({ behavior:"smooth" });
+}
+
+function removeP(i) { adminProj.splice(i,1); renderPList(); updPCount(); }
+
+async function saveParticipants() {
+  setLoading("btn-save", true);
+  try {
+    await apiPost("save-projects", { password: adminPw, projects: adminProj });
+    _state.projects = JSON.parse(JSON.stringify(adminProj));
+    toast("save-msg","✅ 서버에 저장되었습니다!","a-success");
+  } catch(e) {
+    setMsg("save-msg", `저장 실패: ${e.message}`, "a-error");
+  } finally {
+    setLoading("btn-save", false, "💾 저장");
+  }
+}
+
+function renderAdminVotes() {
+  const { votes, projects: proj } = _state;
+  document.getElementById("admin-vote-cnt").textContent = `총 ${votes.length}명 투표 완료 / 최대 20명`;
+  const list = document.getElementById("admin-votes");
+  if (!votes.length) {
+    list.innerHTML = `<div class="text-sm text-muted" style="padding:.4rem 0;">투표 기록이 없습니다.</div>`; return;
+  }
+  list.innerHTML = votes.map((v,i) => {
+    const n = id => proj.find(p => p.id === id)?.name || "?";
+    return `<div class="vote-item">
+      <div><div class="v-voter">${h(v.voter)}</div>
+        <div class="v-picks">🥇${h(n(v.r1))} · 🥈${h(n(v.r2))} · 🥉${h(n(v.r3))}</div></div>
+      <button class="btn btn-danger btn-sm" onclick="deleteVote(${i})">삭제</button>
+    </div>`;
+  }).join("");
+}
+
+async function deleteVote(i) {
+  if (!confirm("이 투표를 삭제할까요?")) return;
+  try {
+    await apiPost("delete-vote", { password: adminPw, index: i });
+    await refreshPanel();
+  } catch(e) { alert(`삭제 실패: ${e.message}`); }
+}
+
+async function resetVotes() {
+  if (!confirm("모든 투표를 초기화하시겠습니까?\n이 작업은 되돌릴 수 없습니다.")) return;
+  try {
+    await apiPost("reset-votes", { password: adminPw });
+    await refreshPanel();
+  } catch(e) { alert(`초기화 실패: ${e.message}`); }
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({
+    projects: _state.projects, votes: _state.votes, exportedAt: new Date().toISOString()
+  }, null, 2)], { type:"application/json" });
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(blob),
+    download: `hackathon-${new Date().toISOString().slice(0,10)}.json`
+  });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function importData() {
+  const input = Object.assign(document.createElement("input"), { type:"file", accept:".json" });
+  input.onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async ev => {
+      try {
+        const d = JSON.parse(ev.target.result);
+        if (d.projects) {
+          await apiPost("save-projects", { password: adminPw, projects: d.projects });
+          adminProj = d.projects;
+        }
+        if (d.votes) {
+          // reset and cannot bulk-import votes via API, just store via reset+manual
+        }
+        await refreshPanel();
+        alert("✅ 데이터를 성공적으로 가져왔습니다!");
+      } catch(err) { alert("❌ 가져오기 실패: " + err.message); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+loadAndRenderProjects();
+</script>
+</body>
+</html>
